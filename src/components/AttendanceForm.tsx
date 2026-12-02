@@ -4,6 +4,7 @@ import { getDayNameIndo, getHolidayInfo } from '../data/holidays';
 import { ATTENDANCE_STATUSES, MONTHS_ID } from '../data/seed';
 import { AttendanceRecord, AttendanceStatus, CustomHoliday, Employee } from '../types';
 import { formatDateIndo, getCurrentTimeHHmm, getTodayIso } from '../utils/formatters';
+import { TimePickerInput } from './CircularTimePicker';
 
 interface AttendanceFormProps {
   currentUser: Employee;
@@ -246,16 +247,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                   Jam Sekarang
                 </button>
               </div>
-              <input
+              <TimePickerInput
                 id="jam-datang"
-                type="text"
+                title="Pilih Jam Datang"
                 value={jamDatang}
-                onChange={(e) => {
-                  isDirtyRef.current = true;
-                  setJamDatang(e.target.value);
-                }}
                 placeholder="07:30 atau -"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm font-mono tabular-nums text-slate-900"
+                allowDash
+                onChange={(nextVal) => {
+                  isDirtyRef.current = true;
+                  setJamDatang(nextVal);
+                }}
               />
             </div>
 
@@ -276,16 +277,16 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                   Jam Sekarang
                 </button>
               </div>
-              <input
+              <TimePickerInput
                 id="jam-pulang"
-                type="text"
+                title="Pilih Jam Pulang"
                 value={jamPulang}
-                onChange={(e) => {
-                  isDirtyRef.current = true;
-                  setJamPulang(e.target.value);
-                }}
                 placeholder="14:00 atau -"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm font-mono tabular-nums text-slate-900"
+                allowDash
+                onChange={(nextVal) => {
+                  isDirtyRef.current = true;
+                  setJamPulang(nextVal);
+                }}
               />
             </div>
           </div>

@@ -4,6 +4,7 @@ import { getHolidayInfo } from '../data/holidays';
 import { ATTENDANCE_STATUSES } from '../data/seed';
 import { AttendanceRecord, AttendanceStatus, CustomHoliday, Employee } from '../types';
 import { formatDateIndo, getTodayIso } from '../utils/formatters';
+import { TimePickerInput } from './CircularTimePicker';
 
 interface KepsekAbsenceEntryProps {
   currentUser: Employee;
@@ -189,24 +190,28 @@ export const KepsekAbsenceEntry: React.FC<KepsekAbsenceEntryProps> = ({
               <label htmlFor="kepsek-datang" className="block text-xs font-medium text-slate-600 mb-1">
                 Jam Datang (Opsional)
               </label>
-              <input
+              <TimePickerInput
                 id="kepsek-datang"
-                type="text"
+                title="Pilih Jam Datang"
                 value={jamDatang}
-                onChange={(e) => setJamDatang(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums"
+                placeholder="-"
+                allowDash
+                onChange={setJamDatang}
+                className="py-2"
               />
             </div>
             <div>
               <label htmlFor="kepsek-pulang" className="block text-xs font-medium text-slate-600 mb-1">
                 Jam Pulang (Opsional)
               </label>
-              <input
+              <TimePickerInput
                 id="kepsek-pulang"
-                type="text"
+                title="Pilih Jam Pulang"
                 value={jamPulang}
-                onChange={(e) => setJamPulang(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums"
+                placeholder="-"
+                allowDash
+                onChange={setJamPulang}
+                className="py-2"
               />
             </div>
           </div>

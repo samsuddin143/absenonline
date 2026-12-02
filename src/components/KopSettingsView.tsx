@@ -4,6 +4,7 @@ import { getNationalHolidaysForYear } from '../data/holidays';
 import { DEFAULT_LOGO_BANGKEP, DEFAULT_LOGO_SMP } from '../data/seed';
 import { KopSettings } from '../types';
 import { formatDateIndo, getTodayIso, resolveSignatureDate } from '../utils/formatters';
+import { TimePickerInput } from './CircularTimePicker';
 import { SchoolLogo } from './SchoolLogo';
 
 interface KopSettingsViewProps {
@@ -259,22 +260,24 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Jam Masuk Standar Sekolah
               </label>
-              <input
-                type="text"
+              <TimePickerInput
+                title="Jam Masuk Standar"
                 value={form.jamMasukStandar}
-                onChange={(e) => updateField('jamMasukStandar', e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:border-sky-500 outline-none"
+                placeholder="07:30"
+                onChange={(val) => updateField('jamMasukStandar', val)}
+                className="py-2"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Jam Pulang Standar Sekolah
               </label>
-              <input
-                type="text"
+              <TimePickerInput
+                title="Jam Pulang Standar"
                 value={form.jamPulangStandar}
-                onChange={(e) => updateField('jamPulangStandar', e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:border-sky-500 outline-none"
+                placeholder="14:00"
+                onChange={(val) => updateField('jamPulangStandar', val)}
+                className="py-2"
               />
             </div>
             <div>
