@@ -245,7 +245,7 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder={
                         selectedPortal === 'admin'
-                          ? 'Masukkan username (contoh: admin)'
+                          ? 'Masukkan username Admin'
                           : 'Masukkan username atau NIP/NIPPPK'
                       }
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm text-slate-900 tabular-nums"
@@ -268,33 +268,6 @@ export const LandingAuth: React.FC<LandingAuthProps> = ({
                 </button>
               </form>
 
-              {/* Helpful quick guide for first-time testing */}
-              <div className="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1.5">
-                <p className="font-medium text-slate-700">Informasi Login Tersedia:</p>
-                {selectedPortal === 'admin' ? (
-                  <p>
-                    Username Admin bawaan: <code className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">admin</code>
-                  </p>
-                ) : (
-                  <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
-                    {employees
-                      .filter((e) => e.level === pegawaiLevel)
-                      .slice(0, 4)
-                      .map((e) => (
-                        <div key={e.id} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-slate-600">{e.nama}</span>
-                          <button
-                            type="button"
-                            onClick={() => setUsername(e.username)}
-                            className="font-mono text-[11px] bg-sky-50 hover:bg-sky-100 text-sky-700 px-2 py-0.5 rounded shrink-0"
-                          >
-                            {e.username}
-                          </button>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </div>

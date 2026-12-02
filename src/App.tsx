@@ -91,13 +91,16 @@ export default function App() {
   useEffect(() => {
     performSync(false);
 
-    // Real-time SSE listener when backend server is active
+    // Real-time SSE listener only when Node backend server is active
     let es: EventSource | null = null;
-    if (syncSource !== 'google_sheet') {
+    if (syncSource === 'server_realtime') {
       try {
         es = new EventSource('/api/stream');
         es.onmessage = () => {
           performSync(true);
+        };
+        es.onerror = () => {
+          es?.close();
         };
       } catch {
         // Ignore on static Netlify hosting
