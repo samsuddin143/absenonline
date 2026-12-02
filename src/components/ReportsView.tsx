@@ -297,7 +297,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       <div className="border-b border-slate-900 mt-[2px]" />
 
       <div className="text-center my-4 space-y-1">
-        <h4 className="inline-block text-sm sm:text-base font-extrabold uppercase text-slate-900 border-b-2 border-slate-900 pb-0.5">
+        <h4 className="inline-block text-sm sm:text-base font-extrabold text-slate-900 border-b-2 border-slate-900 pb-0.5">
           {docTitle}
         </h4>
         <p className="text-xs sm:text-sm font-bold uppercase text-slate-900">{subtitleText}</p>
@@ -725,11 +725,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                 {idx + 1}
                               </td>
                               <td className="border border-slate-800 py-2 px-2.5">
-                                <span className="font-bold uppercase block leading-snug">
+                                <span className="font-bold block leading-snug">
                                   {emp.nama}
                                 </span>
                                 <span className="text-[11px] font-mono tabular-nums text-slate-700">
-                                  NIP. {emp.nip || '-'}
+                                  {emp.nip || '-'}
                                 </span>
                               </td>
                               <td className="border border-slate-800 py-2 px-2 text-center">
@@ -916,9 +916,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                             {idx + 1}
                           </td>
                           <td className="border border-slate-800 py-2 px-2.5">
-                            <span className="font-bold uppercase block">{rec.nama}</span>
+                            <span className="font-bold block">{rec.nama}</span>
                             <span className="text-[11px] font-mono tabular-nums text-slate-700">
-                              NIP. {rec.nip || '-'}
+                              {rec.nip || '-'}
                             </span>
                           </td>
                           <td className="border border-slate-800 py-2 px-2.5">
@@ -996,9 +996,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           {idx + 1}
                         </td>
                         <td className="border border-slate-800 py-2 px-2.5">
-                          <span className="font-bold uppercase block">{row.employee.nama}</span>
+                          <span className="font-bold block">{row.employee.nama}</span>
                           <span className="text-[11px] font-mono tabular-nums text-slate-700">
-                            NIP. {row.employee.nip || '-'}
+                            {row.employee.nip || '-'}
                           </span>
                         </td>
                         <td className="border border-slate-800 py-2 px-2.5">

@@ -405,7 +405,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         ? filteredEmployees.map((emp, idx) => {
             const cells: unknown[] = [
               String(idx + 1),
-              `${emp.nama.toUpperCase()}\nNIP. ${emp.nip || '-'}`,
+              `${emp.nama}\n${emp.nip || '-'}`,
               emp.golRuang || '-',
               emp.jabatan || '-',
             ];
@@ -562,7 +562,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           const rec = row.record;
           return [
             String(idx + 1),
-            `${rec.nama}\nNIP. ${rec.nip || '-'}`,
+            `${rec.nama}\n${rec.nip || '-'}`,
             `${rec.golRuang || '-'} / ${rec.jabatan || '-'}`,
             formatDateShortIndo(rec.tanggal),
             rec.jamDatang || '-',
@@ -634,7 +634,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     const body = summaryRows.length
       ? summaryRows.map((row, idx) => [
           String(idx + 1),
-          `${row.employee.nama}\nNIP. ${row.employee.nip || '-'}`,
+          `${row.employee.nama}\n${row.employee.nip || '-'}`,
           `${row.employee.golRuang || '-'} / ${row.employee.jabatan || '-'}`,
           row.lastJamDatang || '-',
           row.lastJamPulang || '-',

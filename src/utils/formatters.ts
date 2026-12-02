@@ -81,7 +81,7 @@ export function getReportTitleConfig(
     return {
       documentTitle: 'DAFTAR HADIR KEPALA SEKOLAH DAN GURU',
       tableName: 'Daftar Hadir Kepala Sekolah dan Guru',
-      nameColumnHeader: 'NAMA KEPSEK & GURU / NIP',
+      nameColumnHeader: 'NAMA KEPSEK & GURU',
       subtitle: periodLabel,
       fileSlug: 'Kepsek_dan_Guru',
       periodSlug,
@@ -92,7 +92,7 @@ export function getReportTitleConfig(
     return {
       documentTitle: 'DAFTAR HADIR TENAGA ADMINISTRASI SEKOLAH',
       tableName: 'Daftar Hadir Tenaga Administrasi Sekolah (TAS)',
-      nameColumnHeader: 'NAMA TAS / NIP',
+      nameColumnHeader: 'NAMA TAS',
       subtitle: periodLabel,
       fileSlug: 'Tenaga_Administrasi_Sekolah',
       periodSlug,
@@ -100,11 +100,11 @@ export function getReportTitleConfig(
   }
 
   if (filter === 'perorang') {
-    const nama = selectedEmployee ? selectedEmployee.nama.toUpperCase() : 'PERORANGAN';
+    const nama = selectedEmployee ? selectedEmployee.nama : 'Perorangan';
     return {
       documentTitle: `DAFTAR HADIR PEGAWAI — ${nama}`,
       tableName: `Daftar Hadir ${selectedEmployee?.nama || 'Perorangan'}`,
-      nameColumnHeader: 'NAMA PEGAWAI / NIP',
+      nameColumnHeader: 'NAMA PEGAWAI',
       subtitle: periodLabel,
       fileSlug: (selectedEmployee?.nama || 'Perorang').replace(/[^a-zA-Z0-9]+/g, '_'),
       periodSlug,
@@ -114,7 +114,7 @@ export function getReportTitleConfig(
   return {
     documentTitle: 'DAFTAR HADIR GURU DAN TENAGA ADMINISTRASI SEKOLAH',
     tableName: 'Daftar Hadir Guru dan Tenaga Administrasi Sekolah',
-    nameColumnHeader: 'NAMA GURU & TAS / NIP',
+    nameColumnHeader: 'NAMA GURU & TAS',
     subtitle: periodLabel,
     fileSlug: 'Seluruh_Pegawai',
     periodSlug,
