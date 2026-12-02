@@ -1,0 +1,6 @@
+{
+  "name": "SIPRESENSI — Sistem Absensi Guru & Tenaga Administrasi Sekolah",
+  "description": "Aplikasi absensi digital modern untuk Kepala Sekolah, Guru, dan Tenaga Administrasi Sekolah (TAS) dengan integrasi database Google Sheets real-time dan cetak laporan PDF A4 Landscape.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
