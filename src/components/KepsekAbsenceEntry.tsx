@@ -232,7 +232,7 @@ export const KepsekAbsenceEntry: React.FC<KepsekAbsenceEntryProps> = ({
             </div>
           )}
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-start pt-2">
             <button
               type="submit"
               disabled={saving || !selectedEmp}
