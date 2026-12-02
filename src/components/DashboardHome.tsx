@@ -275,8 +275,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </section>
       )}
 
-      {/* Admin Live Attendance Feed Today */}
-      {currentUser.level === 'Admin' && (
+      {/* Admin & Kepsek Live Attendance Feed Today */}
+      {(currentUser.level === 'Admin' || currentUser.level === 'Kepsek') && (
         <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
             <div>
