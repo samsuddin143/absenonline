@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CalendarOff, CheckCircle2, Clock, Save } from 'lucide-react';
 import { getDayNameIndo, getHolidayInfo } from '../data/holidays';
 import { ATTENDANCE_STATUSES, MONTHS_ID } from '../data/seed';
@@ -27,11 +27,32 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   const [catatan, setCatatan] = useState<string>('');
   const [savedNotice, setSavedNotice] = useState<string>('');
 
-  // Sync form state whenever selected tanggal or database attendance changes
+  const isDirtyRef = useRef<boolean>(false);
+  const lastContextRef = useRef<string>('');
+  const lastRecordSigRef = useRef<string>('');
+
+  // Load initial/existing record ONLY when date/user changes or when a genuinely new DB record arrives while form is not being edited
   useEffect(() => {
+    const contextKey = `${currentUser.id}|${tanggal}`;
+    const contextChanged = lastContextRef.current !== contextKey;
+
     const existing = attendance.find(
       (a) => a.employeeId === currentUser.id && a.tanggal === tanggal
     );
+    const recordSig = existing
+      ? `${contextKey}|${existing.updatedAt}|${existing.keterangan}|${existing.jamDatang}|${existing.jamPulang}|${existing.catatan || ''}`
+      : `${contextKey}|none`;
+
+    if (contextChanged) {
+      lastContextRef.current = contextKey;
+      isDirtyRef.current = false;
+      setSavedNotice('');
+    } else {
+      if (isDirtyRef.current) return;
+      if (lastRecordSigRef.current === recordSig) return;
+    }
+
+    lastRecordSigRef.current = recordSig;
     const nowTime = getCurrentTimeHHmm();
 
     if (existing) {
@@ -39,7 +60,6 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
       setCatatan(existing.catatan || '');
       if (existing.keterangan === 'Hadir') {
         setJamDatang(existing.jamDatang && existing.jamDatang !== '-' ? existing.jamDatang : nowTime);
-        // Auto-fill jam pulang with current time if not yet recorded
         setJamPulang(
           existing.jamPulang && existing.jamPulang !== '-' ? existing.jamPulang : nowTime
         );
@@ -56,6 +76,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   }, [tanggal, currentUser.id, attendance]);
 
   const handleStatusChange = (status: AttendanceStatus) => {
+    isDirtyRef.current = true;
     setKeterangan(status);
     if (status === 'Hadir') {
       if (!jamDatang || jamDatang === '-') {
@@ -95,6 +116,8 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
     };
 
     await onSave(record);
+    isDirtyRef.current = false;
+    lastRecordSigRef.current = `${currentUser.id}|${tanggal}|${record.updatedAt}|${record.keterangan}|${record.jamDatang}|${record.jamPulang}|${record.catatan || ''}`;
     setSavedNotice(`Absensi tanggal ${formatDateIndo(tanggal)} berhasil disimpan.`);
   };
 
@@ -213,7 +236,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                 </label>
                 <button
                   type="button"
-                  onClick={() => setJamDatang(getCurrentTimeHHmm())}
+                  onClick={() => {
+                    isDirtyRef.current = true;
+                    setJamDatang(getCurrentTimeHHmm());
+                  }}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900"
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -224,7 +250,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                 id="jam-datang"
                 type="text"
                 value={jamDatang}
-                onChange={(e) => setJamDatang(e.target.value)}
+                onChange={(e) => {
+                  isDirtyRef.current = true;
+                  setJamDatang(e.target.value);
+                }}
                 placeholder="07:30 atau -"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm font-mono tabular-nums text-slate-900"
               />
@@ -237,7 +266,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                 </label>
                 <button
                   type="button"
-                  onClick={() => setJamPulang(getCurrentTimeHHmm())}
+                  onClick={() => {
+                    isDirtyRef.current = true;
+                    setJamPulang(getCurrentTimeHHmm());
+                  }}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900"
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -248,7 +280,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                 id="jam-pulang"
                 type="text"
                 value={jamPulang}
-                onChange={(e) => setJamPulang(e.target.value)}
+                onChange={(e) => {
+                  isDirtyRef.current = true;
+                  setJamPulang(e.target.value);
+                }}
                 placeholder="14:00 atau -"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm font-mono tabular-nums text-slate-900"
               />
@@ -264,7 +299,10 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
               id="absen-catatan"
               type="text"
               value={catatan}
-              onChange={(e) => setCatatan(e.target.value)}
+              onChange={(e) => {
+                isDirtyRef.current = true;
+                setCatatan(e.target.value);
+              }}
               placeholder="Contoh: Surat tugas dinas / keterangan sakit"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm text-slate-900"
             />

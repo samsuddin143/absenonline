@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { getNationalHolidaysForYear } from '../data/holidays';
 import { DEFAULT_LOGO_BANGKEP, DEFAULT_LOGO_SMP } from '../data/seed';
@@ -23,11 +23,19 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
   const [customDate, setCustomDate] = useState('');
   const [customName, setCustomName] = useState('');
 
+  const isDirtyRef = useRef<boolean>(false);
+  const lastSettingsJsonRef = useRef<string>(JSON.stringify(settings));
+
   useEffect(() => {
-    setForm(settings);
+    const nextJson = JSON.stringify(settings);
+    if (!isDirtyRef.current && nextJson !== lastSettingsJsonRef.current) {
+      lastSettingsJsonRef.current = nextJson;
+      setForm(settings);
+    }
   }, [settings]);
 
   const updateField = <K extends keyof KopSettings>(key: K, value: KopSettings[K]) => {
+    isDirtyRef.current = true;
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -35,6 +43,8 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
     e.preventDefault();
     setNotice('');
     await onSave(form);
+    isDirtyRef.current = false;
+    lastSettingsJsonRef.current = JSON.stringify(form);
     setNotice('Pengaturan Kop Surat, Tanda Tangan, dan Hari Libur berhasil disimpan permanen.');
   };
 
@@ -50,6 +60,8 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
     setCustomDate('');
     setCustomName('');
     await onSave(nextForm);
+    isDirtyRef.current = false;
+    lastSettingsJsonRef.current = JSON.stringify(nextForm);
     setNotice(`Hari libur "${customName.trim()}" berhasil disimpan.`);
   };
 
@@ -58,6 +70,8 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
     const nextForm = { ...form, customHolidays: nextHolidays };
     setForm(nextForm);
     await onSave(nextForm);
+    isDirtyRef.current = false;
+    lastSettingsJsonRef.current = JSON.stringify(nextForm);
   };
 
   const builtInHolidays = getNationalHolidaysForYear(holidayYear);
@@ -271,6 +285,7 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
                 value={form.tanggalTtdMode === 'manual' ? 'manual' : 'otomatis'}
                 onChange={(e) => {
                   const nextMode = e.target.value as 'otomatis' | 'manual';
+                  isDirtyRef.current = true;
                   setForm((prev) => ({
                     ...prev,
                     tanggalTtdMode: nextMode,
