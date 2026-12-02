@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Download, Printer, Trash2 } from 'lucide-react';
 import {
   WeekRange,
@@ -21,6 +21,7 @@ import {
   formatDateShortIndo,
   getReportTitleConfig,
   getTodayIso,
+  resolveSignatureDate,
 } from '../utils/formatters';
 import {
   DetailDisplayRow,
@@ -64,6 +65,22 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [viewMode, setViewMode] = useState<ReportViewMode>('matriks');
   const [showHolidaysInTable, setShowHolidaysInTable] = useState<boolean>(true);
   const [downloading, setDownloading] = useState(false);
+  const [sigDateMode, setSigDateMode] = useState<'otomatis' | 'manual'>(
+    settings.tanggalTtdMode === 'manual' ? 'manual' : 'otomatis'
+  );
+  const [sigDateManual, setSigDateManual] = useState<string>(
+    settings.tanggalTtdManual || getTodayIso()
+  );
+
+  useEffect(() => {
+    setSigDateMode(settings.tanggalTtdMode === 'manual' ? 'manual' : 'otomatis');
+    setSigDateManual(settings.tanggalTtdManual || getTodayIso());
+  }, [settings.tanggalTtdMode, settings.tanggalTtdManual]);
+
+  const effectiveSignatureDate = useMemo(
+    () => resolveSignatureDate(sigDateMode, sigDateManual),
+    [sigDateMode, sigDateManual]
+  );
 
   const weeksInMonth = useMemo(() => getWeeksInMonth(year, monthIndex), [year, monthIndex]);
 
@@ -242,6 +259,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         periodStats,
         detailRows,
         summaryRows,
+        signatureDate: effectiveSignatureDate,
       });
     } finally {
       setDownloading(false);
@@ -329,7 +347,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
         <div className="w-64 text-left shrink-0 sm:ml-auto">
           <p className="uppercase">
-            {settings.kotaTtd || 'Salakan'}, {formatDateIndo(getTodayIso()).toUpperCase()}
+            {settings.kotaTtd || 'Salakan'}, {formatDateIndo(effectiveSignatureDate).toUpperCase()}
           </p>
           <p className="uppercase">{settings.jabatanTtd || 'Kepala Sekolah'},</p>
           <div className="h-14" />
@@ -500,6 +518,40 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               )}
             </div>
           </div>
+
+          {canPrintPdf && (
+            <div className="md:col-span-2 lg:col-span-2">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Tanggal Tanda Tangan Laporan
+              </label>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <select
+                  value={sigDateMode}
+                  onChange={(e) => {
+                    const next = e.target.value as 'otomatis' | 'manual';
+                    setSigDateMode(next);
+                    if (next === 'manual' && !sigDateManual) {
+                      setSigDateManual(getTodayIso());
+                    }
+                  }}
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                >
+                  <option value="otomatis">
+                    Otomatis ({formatDateIndo(getTodayIso())})
+                  </option>
+                  <option value="manual">Ubah Tanggal (Manual)</option>
+                </select>
+                {sigDateMode === 'manual' && (
+                  <input
+                    type="date"
+                    value={sigDateManual}
+                    onChange={(e) => setSigDateManual(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none tabular-nums"
+                  />
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Calendar Summary Strip */}

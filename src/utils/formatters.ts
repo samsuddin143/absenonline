@@ -10,6 +10,16 @@ export function getTodayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function resolveSignatureDate(
+  mode?: 'otomatis' | 'manual',
+  manualDate?: string
+): string {
+  if (mode === 'manual' && manualDate && manualDate.trim()) {
+    return manualDate.trim();
+  }
+  return getTodayIso();
+}
+
 export function getCurrentTimeHHmm(): string {
   const now = new Date();
   const h = String(now.getHours()).padStart(2, '0');

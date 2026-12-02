@@ -19,7 +19,7 @@ import {
   formatDateIndo,
   formatDateShortIndo,
   getReportTitleConfig,
-  getTodayIso,
+  resolveSignatureDate,
 } from './formatters';
 
 export interface SummaryRow {
@@ -106,6 +106,7 @@ export interface PdfExportParams {
   periodStats: PeriodCalendarStats;
   detailRows: DetailDisplayRow[];
   summaryRows: SummaryRow[];
+  signatureDate?: string;
 }
 
 function drawKopAndHeader(
@@ -177,7 +178,8 @@ function drawNotesAndSignature(
   doc: jsPDF,
   settings: KopSettings,
   startY: number,
-  holidaysInPeriod: HolidayItem[]
+  holidaysInPeriod: HolidayItem[],
+  signatureDate?: string
 ) {
   const MARGIN = 12.7;
   const PAGE_WIDTH = 297;
@@ -227,13 +229,15 @@ function drawNotesAndSignature(
 
   // Right: Kepsek Signature
   const sigX = PAGE_WIDTH - MARGIN - 68;
-  const todayStr = formatDateIndo(getTodayIso()).toUpperCase();
+  const resolvedDate =
+    signatureDate || resolveSignatureDate(settings.tanggalTtdMode, settings.tanggalTtdManual);
+  const sigDateStr = formatDateIndo(resolvedDate).toUpperCase();
   const kotaStr = (settings.kotaTtd || 'Salakan').toUpperCase();
   const jabStr = (settings.jabatanTtd || 'Kepala Sekolah').toUpperCase();
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text(`${kotaStr}, ${todayStr}`, sigX, y);
+  doc.text(`${kotaStr}, ${sigDateStr}`, sigX, y);
   doc.text(`${jabStr},`, sigX, y + 4.4);
 
   doc.setFont('helvetica', 'bold');
@@ -262,6 +266,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     periodStats,
     detailRows,
     summaryRows,
+    signatureDate,
   } = params;
 
   // A4 Landscape: 297mm x 210mm, Narrow margins: 12.7mm (1.27cm) all sides
@@ -516,7 +521,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       const finalY =
         (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
         startY + 20;
-      drawNotesAndSignature(doc, settings, finalY, wkHolidays);
+      drawNotesAndSignature(doc, settings, finalY, wkHolidays, signatureDate);
     });
 
     doc.save(`Daftar_Hadir_${titleCfg.fileSlug}_${titleCfg.periodSlug}.pdf`);
@@ -687,7 +692,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
 
   const finalY =
     (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? startY + 20;
-  drawNotesAndSignature(doc, settings, finalY, periodStats.specialHolidays);
+  drawNotesAndSignature(doc, settings, finalY, periodStats.specialHolidays, signatureDate);
 
   doc.save(`Daftar_Hadir_${titleCfg.fileSlug}_${titleCfg.periodSlug}.pdf`);
 }

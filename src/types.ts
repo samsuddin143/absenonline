@@ -77,6 +77,8 @@ export interface KopSettings {
   nipKepsek: string;
   jamMasukStandar: string;
   jamPulangStandar: string;
+  tanggalTtdMode?: 'otomatis' | 'manual';
+  tanggalTtdManual?: string;
   customHolidays?: CustomHoliday[];
 }
 

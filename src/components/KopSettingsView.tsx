@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CalendarDays, CheckCircle2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { getNationalHolidaysForYear } from '../data/holidays';
 import { DEFAULT_LOGO_BANGKEP, DEFAULT_LOGO_SMP } from '../data/seed';
 import { KopSettings } from '../types';
-import { formatDateIndo, getTodayIso } from '../utils/formatters';
+import { formatDateIndo, getTodayIso, resolveSignatureDate } from '../utils/formatters';
 import { SchoolLogo } from './SchoolLogo';
 
 interface KopSettingsViewProps {
@@ -22,6 +22,10 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
   const [holidayYear, setHolidayYear] = useState<number>(new Date().getFullYear());
   const [customDate, setCustomDate] = useState('');
   const [customName, setCustomName] = useState('');
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
 
   const updateField = <K extends keyof KopSettings>(key: K, value: KopSettings[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -236,7 +240,7 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-slate-100 pt-5">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Jam Masuk Standar Sekolah
@@ -245,7 +249,7 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
                 type="text"
                 value={form.jamMasukStandar}
                 onChange={(e) => updateField('jamMasukStandar', e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:border-sky-500 outline-none"
               />
             </div>
             <div>
@@ -256,8 +260,50 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
                 type="text"
                 value={form.jamPulangStandar}
                 onChange={(e) => updateField('jamPulangStandar', e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:border-sky-500 outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Pengaturan Tanggal Tanda Tangan
+              </label>
+              <select
+                value={form.tanggalTtdMode === 'manual' ? 'manual' : 'otomatis'}
+                onChange={(e) => {
+                  const nextMode = e.target.value as 'otomatis' | 'manual';
+                  setForm((prev) => ({
+                    ...prev,
+                    tanggalTtdMode: nextMode,
+                    tanggalTtdManual:
+                      nextMode === 'manual' && !prev.tanggalTtdManual
+                        ? getTodayIso()
+                        : prev.tanggalTtdManual,
+                  }));
+                }}
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+              >
+                <option value="otomatis">Otomatis (Tanggal Hari Ini / Cetak)</option>
+                <option value="manual">Manual (Pilih Tanggal Sendiri)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {form.tanggalTtdMode === 'manual'
+                  ? 'Tanggal Tanda Tangan Manual'
+                  : 'Pratinjau Tanggal Otomatis'}
+              </label>
+              {form.tanggalTtdMode === 'manual' ? (
+                <input
+                  type="date"
+                  value={form.tanggalTtdManual || getTodayIso()}
+                  onChange={(e) => updateField('tanggalTtdManual', e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white tabular-nums focus:border-sky-500 outline-none"
+                />
+              ) : (
+                <div className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 tabular-nums">
+                  {formatDateIndo(getTodayIso())}
+                </div>
+              )}
             </div>
           </div>
 
@@ -304,7 +350,10 @@ export const KopSettingsView: React.FC<KopSettingsViewProps> = ({
           <div className="mt-8 flex justify-end">
             <div className="w-64 text-xs text-slate-900">
               <p>
-                {form.kotaTtd}, {formatDateIndo(getTodayIso())}
+                {form.kotaTtd},{' '}
+                {formatDateIndo(
+                  resolveSignatureDate(form.tanggalTtdMode, form.tanggalTtdManual)
+                )}
               </p>
               <p>{form.jabatanTtd},</p>
               <div className="h-14" />

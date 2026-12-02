@@ -44,6 +44,8 @@ export const DEFAULT_KOP_SETTINGS: KopSettings = {
   nipKepsek: '19700412 199802 1 001',
   jamMasukStandar: '07:30',
   jamPulangStandar: '14:00',
+  tanggalTtdMode: 'otomatis',
+  tanggalTtdManual: '',
 };
 
 function getTodayIso(): string {
