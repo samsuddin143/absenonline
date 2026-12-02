@@ -277,7 +277,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </div>
           )}
 
-          <div className="pt-2 flex items-center justify-start">
+          <div className="pt-2 flex items-center justify-end">
             <button
               type="submit"
               disabled={saving}
