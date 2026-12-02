@@ -104,7 +104,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   const dayName = getDayNameIndo(tanggal);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div className="bg-white border border-sky-200 rounded-2xl p-6 sm:p-7 space-y-6">
         <div className="border-b border-slate-100 pb-4">
           <h2 className="text-xl font-bold text-slate-900">Formulir Absensi Pegawai</h2>
@@ -115,7 +115,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
         </div>
 
         {/* Auto-populated Identity from Database */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-sky-50/70 border border-sky-100 rounded-xl p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-sky-50/70 border border-sky-100 rounded-xl p-4">
           <div>
             <p className="text-xs text-slate-500">Nama Lengkap</p>
             <p className="text-sm font-bold text-slate-900 mt-0.5">{currentUser.nama}</p>
@@ -277,7 +277,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
             </div>
           )}
 
-          <div className="pt-2 flex items-center justify-end">
+          <div className="pt-2 flex items-center justify-start w-full">
             <button
               type="submit"
               disabled={saving}
