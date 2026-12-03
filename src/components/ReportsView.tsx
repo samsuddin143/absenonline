@@ -368,7 +368,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       <style>
         {`@media print { @page { size: ${
           paperSize === 'f4' ? '330mm 215mm' : '297mm 210mm'
-        }; margin: 1.27cm; } }`}
+        }; margin: 1cm; } }`}
       </style>
       {/* Filter & Export Controls */}
       <section className="no-print bg-white border border-sky-200 rounded-2xl p-5 space-y-4">
@@ -538,8 +538,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   onChange={(e) => setPaperSize(e.target.value as PdfPaperSize)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
                 >
-                  <option value="f4">F4 / Folio (33 × 21,5 cm · Margin 1,27 cm)</option>
-                  <option value="a4">A4 (29,7 × 21 cm · Margin 1,27 cm)</option>
+                  <option value="f4">F4 / Folio (33 × 21,5 cm · Margin 1 cm)</option>
+                  <option value="a4">A4 (29,7 × 21 cm · Margin 1 cm)</option>
                 </select>
               </div>
 

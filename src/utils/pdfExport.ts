@@ -145,7 +145,7 @@ function drawKopAndHeader(
   subtitle: string,
   pageWidth: number
 ): number {
-  const MARGIN = 12.7;
+  const MARGIN = 10;
   const CONTENT_WIDTH = pageWidth - MARGIN * 2;
   const centerX = pageWidth / 2;
 
@@ -210,7 +210,7 @@ function drawNotesAndSignature(
   pageHeight: number,
   signatureDate?: string
 ) {
-  const MARGIN = 12.7;
+  const MARGIN = 10;
 
   let y = startY + 6;
   if (y + 38 > pageHeight - MARGIN) {
@@ -297,12 +297,12 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     signatureDate,
   } = params;
 
-  // F4 Landscape: 330mm x 215mm | A4 Landscape: 297mm x 210mm, Narrow margins: 12.7mm (1.27cm)
-  const MARGIN = 12.7;
+  // F4 Landscape: 330mm x 215mm | A4 Landscape: 297mm x 210mm, Narrow margins: 10mm (1cm)
+  const MARGIN = 10;
   const isF4 = paperSize === 'f4';
   const PAGE_WIDTH = isF4 ? 330 : 297;
   const PAGE_HEIGHT = isF4 ? 215 : 210;
-  const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2; // 304.6mm on F4, 271.6mm on A4
+  const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2; // 310mm on F4, 277mm on A4
 
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -702,7 +702,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         })
       : [['-', 'Belum ada data absensi pada filter ini.', '-', '-', '-', '-', '-', '-', '-']];
 
-    const extra = isF4 ? 33 : 0; // 304.6 vs 271.6
+    const extra = CONTENT_WIDTH - 271.6; // 38.4mm on F4, 5.4mm on A4
     autoTable(doc, {
       startY,
       head,
@@ -797,7 +797,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         ])
       : [['-', 'Belum ada data pegawai pada filter ini.', '-', '-', '-', '0', '', '', '', '', '']];
 
-    const extra = isF4 ? 33 : 0;
+    const extra = CONTENT_WIDTH - 271.6;
     autoTable(doc, {
       startY,
       head,
