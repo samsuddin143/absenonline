@@ -5,6 +5,7 @@ import { ATTENDANCE_STATUSES, MONTHS_ID } from '../data/seed';
 import { AttendanceRecord, AttendanceStatus, CustomHoliday, Employee } from '../types';
 import { formatDateIndo, getCurrentTimeHHmm, getTodayIso } from '../utils/formatters';
 import { TimePickerInput } from './CircularTimePicker';
+import { SignaturePad } from './SignaturePad';
 
 interface AttendanceFormProps {
   currentUser: Employee;
@@ -24,6 +25,8 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
   const [tanggal, setTanggal] = useState<string>(getTodayIso());
   const [jamDatang, setJamDatang] = useState<string>(getCurrentTimeHHmm());
   const [jamPulang, setJamPulang] = useState<string>('');
+  const [parafDatang, setParafDatang] = useState<string>('');
+  const [parafPulang, setParafPulang] = useState<string>('');
   const [keterangan, setKeterangan] = useState<AttendanceStatus>('Hadir');
   const [catatan, setCatatan] = useState<string>('');
   const [savedNotice, setSavedNotice] = useState<string>('');
@@ -41,7 +44,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
       (a) => a.employeeId === currentUser.id && a.tanggal === tanggal
     );
     const recordSig = existing
-      ? `${contextKey}|${existing.updatedAt}|${existing.keterangan}|${existing.jamDatang}|${existing.jamPulang}|${existing.catatan || ''}`
+      ? `${contextKey}|${existing.updatedAt}|${existing.keterangan}|${existing.jamDatang}|${existing.jamPulang}|${existing.parafDatang || ''}|${existing.parafPulang || ''}|${existing.catatan || ''}`
       : `${contextKey}|none`;
 
     if (contextChanged) {
@@ -64,15 +67,21 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
         setJamPulang(
           existing.jamPulang && existing.jamPulang !== '-' ? existing.jamPulang : nowTime
         );
+        setParafDatang(existing.parafDatang || '');
+        setParafPulang(existing.parafPulang || '');
       } else {
         setJamDatang(existing.jamDatang || '-');
         setJamPulang(existing.jamPulang || '-');
+        setParafDatang('');
+        setParafPulang('');
       }
     } else {
       setKeterangan('Hadir');
       setCatatan('');
       setJamDatang(nowTime);
       setJamPulang('');
+      setParafDatang('');
+      setParafPulang('');
     }
   }, [tanggal, currentUser.id, attendance]);
 
@@ -86,6 +95,8 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
     } else {
       setJamDatang('-');
       setJamPulang('-');
+      setParafDatang('');
+      setParafPulang('');
     }
   };
 
@@ -98,6 +109,8 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
       keterangan === 'Hadir' ? jamDatang.trim() || getCurrentTimeHHmm() : jamDatang.trim() || '-';
     const cleanPulang =
       keterangan === 'Hadir' ? jamPulang.trim() || '-' : jamPulang.trim() || '-';
+    const cleanParafDatang = keterangan === 'Hadir' ? parafDatang : '';
+    const cleanParafPulang = keterangan === 'Hadir' ? parafPulang : '';
 
     const record: AttendanceRecord = {
       id: recordId,
@@ -110,6 +123,8 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
       tanggal,
       jamDatang: cleanDatang,
       jamPulang: cleanPulang,
+      parafDatang: cleanParafDatang,
+      parafPulang: cleanParafPulang,
       keterangan,
       catatan: catatan.trim(),
       updatedBy: currentUser.nama,
@@ -118,7 +133,7 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
 
     await onSave(record);
     isDirtyRef.current = false;
-    lastRecordSigRef.current = `${currentUser.id}|${tanggal}|${record.updatedAt}|${record.keterangan}|${record.jamDatang}|${record.jamPulang}|${record.catatan || ''}`;
+    lastRecordSigRef.current = `${currentUser.id}|${tanggal}|${record.updatedAt}|${record.keterangan}|${record.jamDatang}|${record.jamPulang}|${record.parafDatang || ''}|${record.parafPulang || ''}|${record.catatan || ''}`;
     setSavedNotice(`Absensi tanggal ${formatDateIndo(tanggal)} berhasil disimpan.`);
   };
 
@@ -289,6 +304,28 @@ export const AttendanceForm: React.FC<AttendanceFormProps> = ({
                 }}
               />
             </div>
+          </div>
+
+          {/* Paraf Datang & Paraf Pulang */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <SignaturePad
+              label="Paraf Datang"
+              value={parafDatang}
+              disabled={keterangan !== 'Hadir'}
+              onChange={(dataUrl) => {
+                isDirtyRef.current = true;
+                setParafDatang(dataUrl);
+              }}
+            />
+            <SignaturePad
+              label="Paraf Pulang"
+              value={parafPulang}
+              disabled={keterangan !== 'Hadir'}
+              onChange={(dataUrl) => {
+                isDirtyRef.current = true;
+                setParafPulang(dataUrl);
+              }}
+            />
           </div>
 
           {/* Catatan opsional */}

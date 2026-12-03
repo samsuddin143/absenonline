@@ -216,19 +216,39 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <span className="text-sm font-bold text-sky-800">{myTodayRecord.keterangan}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                     <p className="text-xs text-slate-500">Jam Datang</p>
-                    <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+                    <p className="text-lg font-bold font-mono tabular-nums text-slate-900">
                       {myTodayRecord.jamDatang || '-'}
                     </p>
+                    {myTodayRecord.parafDatang && myTodayRecord.parafDatang.startsWith('data:image/') && (
+                      <div className="pt-1 border-t border-slate-200/80">
+                        <p className="text-[10px] text-slate-500 mb-0.5">Paraf Datang</p>
+                        <img
+                          src={myTodayRecord.parafDatang}
+                          alt="Paraf Datang"
+                          className="h-9 max-w-full object-contain"
+                        />
+                      </div>
+                    )}
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                     <p className="text-xs text-slate-500">Jam Pulang</p>
-                    <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+                    <p className="text-lg font-bold font-mono tabular-nums text-slate-900">
                       {myTodayRecord.jamPulang && myTodayRecord.jamPulang !== '-'
                         ? myTodayRecord.jamPulang
                         : 'Belum diisi'}
                     </p>
+                    {myTodayRecord.parafPulang && myTodayRecord.parafPulang.startsWith('data:image/') && (
+                      <div className="pt-1 border-t border-slate-200/80">
+                        <p className="text-[10px] text-slate-500 mb-0.5">Paraf Pulang</p>
+                        <img
+                          src={myTodayRecord.parafPulang}
+                          alt="Paraf Pulang"
+                          className="h-9 max-w-full object-contain"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -303,14 +323,16 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <th className="py-2.5 px-4 font-semibold">Nama Pegawai</th>
                   <th className="py-2.5 px-4 font-semibold">Jabatan</th>
                   <th className="py-2.5 px-4 font-semibold text-center">Jam Masuk</th>
+                  <th className="py-2.5 px-4 font-semibold text-center">Paraf Datang</th>
                   <th className="py-2.5 px-4 font-semibold text-center">Jam Pulang</th>
+                  <th className="py-2.5 px-4 font-semibold text-center">Paraf Pulang</th>
                   <th className="py-2.5 px-4 font-semibold">Keterangan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {todayRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-sm text-slate-500">
+                    <td colSpan={8} className="py-8 text-center text-sm text-slate-500">
                       Belum ada pegawai yang mengisi absensi hari ini.
                     </td>
                   </tr>
@@ -325,8 +347,30 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                       <td className="py-2.5 px-4 text-center font-mono tabular-nums text-slate-800">
                         {rec.jamDatang || '-'}
                       </td>
+                      <td className="py-2 px-3 text-center">
+                        {rec.parafDatang && rec.parafDatang.startsWith('data:image/') ? (
+                          <img
+                            src={rec.parafDatang}
+                            alt={`Paraf datang ${rec.nama}`}
+                            className="h-8 w-20 mx-auto object-contain"
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
                       <td className="py-2.5 px-4 text-center font-mono tabular-nums text-slate-800">
                         {rec.jamPulang || '-'}
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        {rec.parafPulang && rec.parafPulang.startsWith('data:image/') ? (
+                          <img
+                            src={rec.parafPulang}
+                            alt={`Paraf pulang ${rec.nama}`}
+                            className="h-8 w-20 mx-auto object-contain"
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-4 font-medium text-slate-800">{rec.keterangan}</td>
                     </tr>

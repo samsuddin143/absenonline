@@ -797,17 +797,45 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
                                 if (rec) {
                                   if (rec.keterangan === 'Hadir') {
+                                    const hasParafDatang = Boolean(
+                                      rec.parafDatang && rec.parafDatang.startsWith('data:image/')
+                                    );
+                                    const hasParafPulang = Boolean(
+                                      rec.parafPulang && rec.parafPulang.startsWith('data:image/')
+                                    );
                                     return (
                                       <React.Fragment key={`${emp.id}-${isoDate}`}>
-                                        <td className="border border-slate-800 py-2 px-1 text-center font-mono text-[11px] tabular-nums">
-                                          {rec.jamDatang && rec.jamDatang !== '-'
-                                            ? rec.jamDatang
-                                            : ''}
+                                        <td className="border border-slate-800 py-1.5 px-1 text-center font-mono text-[11px] tabular-nums align-middle">
+                                          <div className="flex flex-col items-center justify-center gap-0.5">
+                                            <span>
+                                              {rec.jamDatang && rec.jamDatang !== '-'
+                                                ? rec.jamDatang
+                                                : ''}
+                                            </span>
+                                            {hasParafDatang && (
+                                              <img
+                                                src={rec.parafDatang}
+                                                alt="Paraf datang"
+                                                className="h-5 w-11 object-contain"
+                                              />
+                                            )}
+                                          </div>
                                         </td>
-                                        <td className="border border-slate-800 py-2 px-1 text-center font-mono text-[11px] tabular-nums">
-                                          {rec.jamPulang && rec.jamPulang !== '-'
-                                            ? rec.jamPulang
-                                            : ''}
+                                        <td className="border border-slate-800 py-1.5 px-1 text-center font-mono text-[11px] tabular-nums align-middle">
+                                          <div className="flex flex-col items-center justify-center gap-0.5">
+                                            <span>
+                                              {rec.jamPulang && rec.jamPulang !== '-'
+                                                ? rec.jamPulang
+                                                : ''}
+                                            </span>
+                                            {hasParafPulang && (
+                                              <img
+                                                src={rec.parafPulang}
+                                                alt="Paraf pulang"
+                                                className="h-5 w-11 object-contain"
+                                              />
+                                            )}
+                                          </div>
                                         </td>
                                       </React.Fragment>
                                     );
@@ -904,11 +932,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <th className="border border-slate-800 py-2 px-2.5 text-center w-24">
                       Tanggal
                     </th>
-                    <th className="border border-slate-800 py-2 px-2.5 text-center w-24">
+                    <th className="border border-slate-800 py-2 px-2.5 text-center w-20">
                       Jam Masuk
                     </th>
                     <th className="border border-slate-800 py-2 px-2.5 text-center w-24">
+                      Paraf Datang
+                    </th>
+                    <th className="border border-slate-800 py-2 px-2.5 text-center w-20">
                       Jam Pulang
+                    </th>
+                    <th className="border border-slate-800 py-2 px-2.5 text-center w-24">
+                      Paraf Pulang
                     </th>
                     <th className="border border-slate-800 py-2 px-2.5">Keterangan</th>
                     {currentUser.level === 'Admin' && onDeleteAttendance && (
@@ -922,7 +956,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   {detailRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={currentUser.level === 'Admin' && onDeleteAttendance ? 8 : 7}
+                        colSpan={currentUser.level === 'Admin' && onDeleteAttendance ? 10 : 9}
                         className="border border-slate-800 py-8 text-center text-slate-500"
                       >
                         Belum ada data absensi untuk filter dan periode yang dipilih.
@@ -946,8 +980,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                             <td className="border border-slate-800 py-2 px-2.5 text-center font-mono text-xs font-semibold">
                               LIBUR
                             </td>
+                            <td className="border border-slate-800 py-2 px-2.5 text-center text-xs">
+                              -
+                            </td>
                             <td className="border border-slate-800 py-2 px-2.5 text-center font-mono text-xs font-semibold">
                               LIBUR
+                            </td>
+                            <td className="border border-slate-800 py-2 px-2.5 text-center text-xs">
+                              -
                             </td>
                             <td className="border border-slate-800 py-2 px-2.5 font-semibold">
                               {row.holiday.name}
@@ -982,8 +1022,30 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           <td className="border border-slate-800 py-2 px-2.5 text-center font-mono tabular-nums">
                             {rec.jamDatang || '-'}
                           </td>
+                          <td className="border border-slate-800 py-1.5 px-2 text-center">
+                            {rec.parafDatang && rec.parafDatang.startsWith('data:image/') ? (
+                              <img
+                                src={rec.parafDatang}
+                                alt={`Paraf datang ${rec.nama}`}
+                                className="h-7 w-16 mx-auto object-contain"
+                              />
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
+                          </td>
                           <td className="border border-slate-800 py-2 px-2.5 text-center font-mono tabular-nums">
                             {rec.jamPulang || '-'}
+                          </td>
+                          <td className="border border-slate-800 py-1.5 px-2 text-center">
+                            {rec.parafPulang && rec.parafPulang.startsWith('data:image/') ? (
+                              <img
+                                src={rec.parafPulang}
+                                alt={`Paraf pulang ${rec.nama}`}
+                                className="h-7 w-16 mx-auto object-contain"
+                              />
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
                           </td>
                           <td className="border border-slate-800 py-2 px-2.5">
                             <span className="font-medium">{rec.keterangan}</span>

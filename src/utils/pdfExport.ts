@@ -400,11 +400,14 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         });
       });
 
-      // Build body rows
+      // Build body rows & collect paraf PNG map
       const attMap = new Map<string, AttendanceRecord>();
       attendance.forEach((rec) => {
         attMap.set(`${rec.employeeId}_${rec.tanggal}`, rec);
       });
+
+      const parafCellMap = new Map<string, string>();
+      let hasAnyParafInWeek = false;
 
       const body = filteredEmployees.length
         ? filteredEmployees.map((emp, idx) => {
@@ -421,14 +424,24 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
             let tlCount = 0;
             let mtCount = 0;
 
-            wk.dates.forEach((isoDate) => {
+            wk.dates.forEach((isoDate, dayIdx) => {
               const rec = attMap.get(`${emp.id}_${isoDate}`);
               const holiday = getHolidayInfo(isoDate, customHolidays);
+              const datangColIdx = 4 + dayIdx * 2;
+              const pulangColIdx = datangColIdx + 1;
 
               if (rec) {
                 if (rec.keterangan === 'Hadir') {
                   cells.push(rec.jamDatang && rec.jamDatang !== '-' ? rec.jamDatang : '');
                   cells.push(rec.jamPulang && rec.jamPulang !== '-' ? rec.jamPulang : '');
+                  if (rec.parafDatang && rec.parafDatang.startsWith('data:image/')) {
+                    parafCellMap.set(`${idx}_${datangColIdx}`, rec.parafDatang);
+                    hasAnyParafInWeek = true;
+                  }
+                  if (rec.parafPulang && rec.parafPulang.startsWith('data:image/')) {
+                    parafCellMap.set(`${idx}_${pulangColIdx}`, rec.parafPulang);
+                    hasAnyParafInWeek = true;
+                  }
                 } else {
                   const code = getStatusShortCode(rec.keterangan);
                   if (rec.keterangan === 'Sakit') sCount++;
@@ -474,7 +487,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       };
 
       for (let d = 0; d < numDays * 2; d++) {
-        columnStyles[4 + d] = { cellWidth: subColWidth, halign: 'center', fontSize: 7 };
+        columnStyles[4 + d] = { cellWidth: subColWidth, halign: 'center', fontSize: 6.5 };
       }
 
       const absStartIdx = 4 + numDays * 2;
@@ -492,7 +505,8 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         styles: {
           font: 'helvetica',
           fontSize: 7.5,
-          cellPadding: 1.6,
+          cellPadding: 1.4,
+          minCellHeight: hasAnyParafInWeek ? 11.5 : 7,
           textColor: [15, 23, 42],
           lineColor: [30, 41, 59],
           lineWidth: 0.25,
@@ -505,6 +519,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           fontStyle: 'bold',
           halign: 'center',
           fontSize: 7.5,
+          minCellHeight: 5.5,
         },
         columnStyles: columnStyles as never,
         didParseCell: (data) => {
@@ -513,6 +528,29 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
             if (holidayColFlags[dayOffset]) {
               data.cell.styles.fillColor = [254, 242, 242];
               data.cell.styles.textColor = [159, 18, 57];
+            }
+            if (parafCellMap.has(`${data.row.index}_${data.column.index}`)) {
+              data.cell.styles.valign = 'top';
+            }
+          }
+        },
+        didDrawCell: (data) => {
+          if (data.section === 'body') {
+            const imgData = parafCellMap.get(`${data.row.index}_${data.column.index}`);
+            if (imgData) {
+              const padX = 0.8;
+              const topOffset = 4.2;
+              const availW = Math.max(4, data.cell.width - padX * 2);
+              const availH = Math.max(3.5, data.cell.height - topOffset - 1);
+              const drawW = Math.min(availW, availH * 2.5);
+              const drawH = drawW / 2.5;
+              const drawX = data.cell.x + (data.cell.width - drawW) / 2;
+              const drawY = data.cell.y + topOffset + Math.max(0, (availH - drawH) / 2);
+              try {
+                doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
+              } catch {
+                // Ignore invalid image data
+              }
             }
           }
         },
@@ -546,11 +584,14 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         'Gol/Ruang & Jabatan',
         'Tanggal',
         'Jam Masuk',
+        'Paraf Datang',
         'Jam Pulang',
+        'Paraf Pulang',
         'Keterangan',
       ],
     ];
 
+    const detailParafMap = new Map<string, string>();
     const body = detailRows.length
       ? detailRows.map((row, idx) => {
           if (row.kind === 'holiday') {
@@ -560,22 +601,38 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
               '-',
               formatDateShortIndo(row.date),
               'LIBUR',
+              '-',
               'LIBUR',
+              '-',
               row.holiday.name,
             ];
           }
           const rec = row.record;
+          const hasDatangParaf = Boolean(
+            rec.parafDatang && rec.parafDatang.startsWith('data:image/')
+          );
+          const hasPulangParaf = Boolean(
+            rec.parafPulang && rec.parafPulang.startsWith('data:image/')
+          );
+          if (hasDatangParaf && rec.parafDatang) {
+            detailParafMap.set(`${idx}_5`, rec.parafDatang);
+          }
+          if (hasPulangParaf && rec.parafPulang) {
+            detailParafMap.set(`${idx}_7`, rec.parafPulang);
+          }
           return [
             String(idx + 1),
             `${rec.nama}\n${rec.nip || '-'}`,
             `${rec.golRuang || '-'} / ${rec.jabatan || '-'}`,
             formatDateShortIndo(rec.tanggal),
             rec.jamDatang || '-',
+            hasDatangParaf ? '' : '-',
             rec.jamPulang || '-',
+            hasPulangParaf ? '' : '-',
             rec.catatan ? `${rec.keterangan} (${rec.catatan})` : rec.keterangan,
           ];
         })
-      : [['-', 'Belum ada data absensi pada filter ini.', '-', '-', '-', '-', '-']];
+      : [['-', 'Belum ada data absensi pada filter ini.', '-', '-', '-', '-', '-', '-', '-']];
 
     autoTable(doc, {
       startY,
@@ -588,6 +645,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         font: 'helvetica',
         fontSize: 8.5,
         cellPadding: 2,
+        minCellHeight: detailParafMap.size > 0 ? 10 : 7,
         textColor: [15, 23, 42],
         lineColor: [30, 41, 59],
         lineWidth: 0.25,
@@ -601,12 +659,14 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       },
       columnStyles: {
         0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 66 },
-        2: { cellWidth: 62 },
-        3: { cellWidth: 26, halign: 'center' },
-        4: { cellWidth: 24, halign: 'center' },
-        5: { cellWidth: 24, halign: 'center' },
-        6: { cellWidth: 59.6 },
+        1: { cellWidth: 56 },
+        2: { cellWidth: 52 },
+        3: { cellWidth: 24, halign: 'center' },
+        4: { cellWidth: 20, halign: 'center' },
+        5: { cellWidth: 22, halign: 'center' },
+        6: { cellWidth: 20, halign: 'center' },
+        7: { cellWidth: 22, halign: 'center' },
+        8: { cellWidth: 45.6 },
       },
       didParseCell: (data) => {
         if (data.section === 'body') {
@@ -615,6 +675,24 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
             data.cell.styles.fillColor = [254, 242, 242];
             data.cell.styles.textColor = [159, 18, 57];
             data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section === 'body') {
+          const imgData = detailParafMap.get(`${data.row.index}_${data.column.index}`);
+          if (imgData) {
+            const availW = Math.max(6, data.cell.width - 3);
+            const availH = Math.max(4, data.cell.height - 2);
+            const drawW = Math.min(availW, availH * 2.5);
+            const drawH = drawW / 2.5;
+            const drawX = data.cell.x + (data.cell.width - drawW) / 2;
+            const drawY = data.cell.y + (data.cell.height - drawH) / 2;
+            try {
+              doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
+            } catch {
+              // Ignore invalid image data
+            }
           }
         }
       },

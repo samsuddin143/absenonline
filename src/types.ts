@@ -34,6 +34,8 @@ export interface AttendanceRecord {
   tanggal: string; // YYYY-MM-DD
   jamDatang: string; // HH:mm or '-'
   jamPulang: string; // HH:mm or '-'
+  parafDatang?: string; // PNG data URL
+  parafPulang?: string; // PNG data URL
   keterangan: AttendanceStatus;
   catatan?: string;
   updatedBy?: string;

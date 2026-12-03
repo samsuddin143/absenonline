@@ -13,7 +13,7 @@ const SHEETS = {
 
 const HEADERS = {
   Pegawai: ['id', 'nama', 'nip', 'golRuang', 'jabatan', 'level', 'username', 'createdAt'],
-  Absensi: ['id', 'employeeId', 'nama', 'nip', 'golRuang', 'jabatan', 'level', 'tanggal', 'jamDatang', 'jamPulang', 'keterangan', 'catatan', 'updatedBy', 'updatedAt'],
+  Absensi: ['id', 'employeeId', 'nama', 'nip', 'golRuang', 'jabatan', 'level', 'tanggal', 'jamDatang', 'jamPulang', 'parafDatang', 'parafPulang', 'keterangan', 'catatan', 'updatedBy', 'updatedAt'],
   Pengumuman: ['id', 'judul', 'isi', 'targetType', 'targetEmployeeIds', 'targetNames', 'authorName', 'authorLevel', 'createdAt'],
   Pengaturan: ['key', 'value'],
 };
@@ -28,6 +28,15 @@ function getOrCreateSheet(ss, name) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#E0F2FE');
     sheet.setFrozenRows(1);
+  } else if (headers && sheet.getLastColumn() > 0) {
+    const existingHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+    headers.forEach(function(h) {
+      if (existingHeaders.indexOf(h) === -1) {
+        const nextCol = sheet.getLastColumn() + 1;
+        sheet.getRange(1, nextCol).setValue(h).setFontWeight('bold').setBackground('#E0F2FE');
+        existingHeaders.push(h);
+      }
+    });
   }
   return sheet;
 }
@@ -88,8 +97,10 @@ function getAllData() {
 }
 
 function upsertRow(sheet, sheetName, item, idField) {
-  const headers = HEADERS[sheetName];
   const data = sheet.getDataRange().getValues();
+  const headers = data.length > 0 && data[0].length > 0
+    ? data[0].map(String)
+    : HEADERS[sheetName];
   const rowValues = headers.map(h => {
     let v = item[h];
     if (Array.isArray(v)) v = JSON.stringify(v);
