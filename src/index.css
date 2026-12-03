@@ -22,9 +22,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Official Print Layout: A4 Landscape with Narrow 1.27cm margins */
+/* Official Print Layout: F4/Folio Landscape (330mm x 215mm) with Narrow 1.27cm margins */
 @page {
-  size: A4 landscape;
+  size: 330mm 215mm;
   margin: 1.27cm;
 }
 

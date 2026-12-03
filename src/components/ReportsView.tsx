@@ -13,6 +13,7 @@ import {
   AttendanceRecord,
   Employee,
   KopSettings,
+  PdfPaperSize,
   ReportFilter,
   ReportViewMode,
 } from '../types';
@@ -63,6 +64,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [selectedWeek, setSelectedWeek] = useState<string>(defaultWeekNum); // 'all' | '1'..'5'
   const [specificDate, setSpecificDate] = useState<string>('');
   const [viewMode, setViewMode] = useState<ReportViewMode>('matriks');
+  const [paperSize, setPaperSize] = useState<PdfPaperSize>('f4');
   const [showHolidaysInTable, setShowHolidaysInTable] = useState<boolean>(true);
   const [downloading, setDownloading] = useState(false);
   const [sigDateMode, setSigDateMode] = useState<'otomatis' | 'manual'>(
@@ -248,6 +250,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         settings,
         filter: effectiveFilter,
         viewMode,
+        paperSize,
         selectedEmployee,
         filteredEmployees,
         attendance,
@@ -362,6 +365,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <style>
+        {`@media print { @page { size: ${
+          paperSize === 'f4' ? '330mm 215mm' : '297mm 210mm'
+        }; margin: 1.27cm; } }`}
+      </style>
       {/* Filter & Export Controls */}
       <section className="no-print bg-white border border-sky-200 rounded-2xl p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 pb-4">
@@ -520,37 +528,53 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           {canPrintPdf && (
-            <div className="md:col-span-2 lg:col-span-2">
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Tanggal Tanda Tangan Laporan
-              </label>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Ukuran Kertas PDF / Cetak
+                </label>
                 <select
-                  value={sigDateMode}
-                  onChange={(e) => {
-                    const next = e.target.value as 'otomatis' | 'manual';
-                    setSigDateMode(next);
-                    if (next === 'manual' && !sigDateManual) {
-                      setSigDateManual(getTodayIso());
-                    }
-                  }}
-                  className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                  value={paperSize}
+                  onChange={(e) => setPaperSize(e.target.value as PdfPaperSize)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
                 >
-                  <option value="otomatis">
-                    Otomatis ({formatDateIndo(getTodayIso())})
-                  </option>
-                  <option value="manual">Ubah Tanggal (Manual)</option>
+                  <option value="f4">F4 / Folio (33 × 21,5 cm · Margin 1,27 cm)</option>
+                  <option value="a4">A4 (29,7 × 21 cm · Margin 1,27 cm)</option>
                 </select>
-                {sigDateMode === 'manual' && (
-                  <input
-                    type="date"
-                    value={sigDateManual}
-                    onChange={(e) => setSigDateManual(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none tabular-nums"
-                  />
-                )}
               </div>
-            </div>
+
+              <div className="md:col-span-2 lg:col-span-2">
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Tanggal Tanda Tangan Laporan
+                </label>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <select
+                    value={sigDateMode}
+                    onChange={(e) => {
+                      const next = e.target.value as 'otomatis' | 'manual';
+                      setSigDateMode(next);
+                      if (next === 'manual' && !sigDateManual) {
+                        setSigDateManual(getTodayIso());
+                      }
+                    }}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none"
+                  >
+                    <option value="otomatis">
+                      Otomatis ({formatDateIndo(getTodayIso())})
+                    </option>
+                    <option value="manual">Ubah Tanggal (Manual)</option>
+                  </select>
+                  {sigDateMode === 'manual' && (
+                    <input
+                      type="date"
+                      value={sigDateManual}
+                      onChange={(e) => setSigDateManual(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-sky-500 outline-none tabular-nums"
+                    />
+                  )}
+                </div>
+              </div>
+            </>
           )}
         </div>
 
@@ -730,22 +754,22 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           return (
                             <React.Fragment key={`sub-${isoDate}`}>
                               <th
-                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-12 ${cls}`}
                               >
                                 Datang
                               </th>
                               <th
-                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-14 ${cls}`}
                               >
                                 Paraf
                               </th>
                               <th
-                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-12 ${cls}`}
                               >
                                 Pulang
                               </th>
                               <th
-                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-14 ${cls}`}
                               >
                                 Paraf
                               </th>
@@ -820,12 +844,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                             ? rec.jamDatang
                                             : ''}
                                         </td>
-                                        <td className="border border-slate-800 py-1 px-0.5 text-center align-middle">
+                                        <td className="border border-slate-800 py-1 px-1 text-center align-middle">
                                           {hasParafDatang ? (
                                             <img
                                               src={rec.parafDatang}
                                               alt="Paraf datang"
-                                              className="h-6 w-11 mx-auto object-contain"
+                                              className="h-9 w-14 mx-auto object-contain"
                                             />
                                           ) : null}
                                         </td>
@@ -834,12 +858,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                             ? rec.jamPulang
                                             : ''}
                                         </td>
-                                        <td className="border border-slate-800 py-1 px-0.5 text-center align-middle">
+                                        <td className="border border-slate-800 py-1 px-1 text-center align-middle">
                                           {hasParafPulang ? (
                                             <img
                                               src={rec.parafPulang}
                                               alt="Paraf pulang"
-                                              className="h-6 w-11 mx-auto object-contain"
+                                              className="h-9 w-14 mx-auto object-contain"
                                             />
                                           ) : null}
                                         </td>
@@ -1053,7 +1077,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               <img
                                 src={rec.parafDatang}
                                 alt={`Paraf datang ${rec.nama}`}
-                                className="h-7 w-16 mx-auto object-contain"
+                                className="h-11 w-24 mx-auto object-contain"
                               />
                             ) : (
                               <span className="text-slate-400">-</span>
@@ -1067,7 +1091,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               <img
                                 src={rec.parafPulang}
                                 alt={`Paraf pulang ${rec.nama}`}
-                                className="h-7 w-16 mx-auto object-contain"
+                                className="h-11 w-24 mx-auto object-contain"
                               />
                             ) : (
                               <span className="text-slate-400">-</span>

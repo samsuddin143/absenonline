@@ -9,7 +9,52 @@ interface SignaturePadProps {
 }
 
 const CANVAS_WIDTH = 320;
-const CANVAS_HEIGHT = 128;
+const CANVAS_HEIGHT = 160;
+
+/**
+ * Crop transparent margins around drawn ink so the paraf fills table & PDF cells clearly.
+ */
+function exportCroppedSignatureDataUrl(canvas: HTMLCanvasElement): string {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const { width, height } = canvas;
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const data = imgData.data;
+
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const alpha = data[(y * width + x) * 4 + 3];
+      if (alpha > 8) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return '';
+
+  const pad = 6;
+  const sx = Math.max(0, minX - pad);
+  const sy = Math.max(0, minY - pad);
+  const sw = Math.min(width - sx, maxX - minX + 1 + pad * 2);
+  const sh = Math.min(height - sy, maxY - minY + 1 + pad * 2);
+
+  const cropped = document.createElement('canvas');
+  cropped.width = sw;
+  cropped.height = sh;
+  const cCtx = cropped.getContext('2d');
+  if (!cCtx) return canvas.toDataURL('image/png');
+  cCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+  return cropped.toDataURL('image/png');
+}
 
 export const SignaturePad: React.FC<SignaturePadProps> = ({
   label,
@@ -46,7 +91,15 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
     const img = new Image();
     img.onload = () => {
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      ctx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      const pad = 12;
+      const availW = CANVAS_WIDTH - pad * 2;
+      const availH = CANVAS_HEIGHT - pad * 2;
+      const scale = Math.min(availW / (img.width || availW), availH / (img.height || availH));
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = (CANVAS_WIDTH - dw) / 2;
+      const dy = (CANVAS_HEIGHT - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
       hasInkRef.current = true;
       setHasSignature(true);
     };
@@ -78,7 +131,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
 
     ctx.strokeStyle = '#0f172a';
     ctx.fillStyle = '#0f172a';
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 3.6;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -112,7 +165,8 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
     }
     const canvas = canvasRef.current;
     if (!canvas || !hasInkRef.current) return;
-    const dataUrl = canvas.toDataURL('image/png');
+    const dataUrl = exportCroppedSignatureDataUrl(canvas);
+    if (!dataUrl) return;
     lastLoadedValueRef.current = dataUrl;
     onChange(dataUrl);
   };
@@ -170,7 +224,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
-          className={`w-full h-28 block touch-none ${
+          className={`w-full h-32 block touch-none ${
             disabled ? 'pointer-events-none' : 'cursor-crosshair'
           }`}
         />

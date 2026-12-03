@@ -12,6 +12,8 @@ export type ReportFilter = 'semua' | 'kepsek_guru' | 'tas' | 'perorang';
 
 export type ReportViewMode = 'matriks' | 'detail' | 'ringkasan';
 
+export type PdfPaperSize = 'f4' | 'a4';
+
 export interface Employee {
   id: string;
   nama: string;

@@ -352,7 +352,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                           <img
                             src={rec.parafDatang}
                             alt={`Paraf datang ${rec.nama}`}
-                            className="h-8 w-20 mx-auto object-contain"
+                            className="h-11 w-24 mx-auto object-contain"
                           />
                         ) : (
                           <span className="text-xs text-slate-400">-</span>
@@ -366,7 +366,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                           <img
                             src={rec.parafPulang}
                             alt={`Paraf pulang ${rec.nama}`}
-                            className="h-8 w-20 mx-auto object-contain"
+                            className="h-11 w-24 mx-auto object-contain"
                           />
                         ) : (
                           <span className="text-xs text-slate-400">-</span>

@@ -3,7 +3,6 @@ import autoTable from 'jspdf-autotable';
 import {
   PeriodCalendarStats,
   WeekRange,
-  getDayNameIndo,
   getHolidayInfo,
 } from '../data/holidays';
 import {
@@ -12,6 +11,7 @@ import {
   Employee,
   HolidayItem,
   KopSettings,
+  PdfPaperSize,
   ReportFilter,
   ReportViewMode,
 } from '../types';
@@ -91,10 +91,37 @@ async function loadImageAsDataUrl(url: string): Promise<string | null> {
   return null;
 }
 
+function drawFittedParaf(
+  doc: jsPDF,
+  imgData: string,
+  cellX: number,
+  cellY: number,
+  cellWidth: number,
+  cellHeight: number,
+  pad = 0.45
+) {
+  try {
+    const props = doc.getImageProperties(imgData);
+    const imgW = props.width || 100;
+    const imgH = props.height || 60;
+    const availW = Math.max(3, cellWidth - pad * 2);
+    const availH = Math.max(3, cellHeight - pad * 2);
+    const scale = Math.min(availW / imgW, availH / imgH);
+    const drawW = imgW * scale;
+    const drawH = imgH * scale;
+    const drawX = cellX + (cellWidth - drawW) / 2;
+    const drawY = cellY + (cellHeight - drawH) / 2;
+    doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
+  } catch {
+    // Ignore invalid image data
+  }
+}
+
 export interface PdfExportParams {
   settings: KopSettings;
   filter: ReportFilter;
   viewMode: ReportViewMode;
+  paperSize?: PdfPaperSize;
   selectedEmployee?: Employee;
   filteredEmployees: Employee[];
   attendance: AttendanceRecord[];
@@ -115,12 +142,12 @@ function drawKopAndHeader(
   logoKiri: string | null,
   logoKanan: string | null,
   documentTitle: string,
-  subtitle: string
+  subtitle: string,
+  pageWidth: number
 ): number {
   const MARGIN = 12.7;
-  const PAGE_WIDTH = 297;
-  const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
-  const centerX = PAGE_WIDTH / 2;
+  const CONTENT_WIDTH = pageWidth - MARGIN * 2;
+  const centerX = pageWidth / 2;
 
   const cursorY = MARGIN;
   const logoSize = 18;
@@ -128,7 +155,7 @@ function drawKopAndHeader(
     doc.addImage(logoKiri, 'PNG', MARGIN + 2, cursorY, logoSize, logoSize);
   }
   if (logoKanan) {
-    doc.addImage(logoKanan, 'PNG', PAGE_WIDTH - MARGIN - logoSize - 2, cursorY, logoSize, logoSize);
+    doc.addImage(logoKanan, 'PNG', pageWidth - MARGIN - logoSize - 2, cursorY, logoSize, logoSize);
   }
 
   doc.setTextColor(15, 23, 42);
@@ -155,9 +182,9 @@ function drawKopAndHeader(
   const lineY = cursorY + 24.5;
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.75);
-  doc.line(MARGIN, lineY, PAGE_WIDTH - MARGIN, lineY);
+  doc.line(MARGIN, lineY, pageWidth - MARGIN, lineY);
   doc.setLineWidth(0.3);
-  doc.line(MARGIN, lineY + 1, PAGE_WIDTH - MARGIN, lineY + 1);
+  doc.line(MARGIN, lineY + 1, pageWidth - MARGIN, lineY + 1);
 
   let titleY = lineY + 6;
   doc.setFont('helvetica', 'bold');
@@ -179,14 +206,14 @@ function drawNotesAndSignature(
   settings: KopSettings,
   startY: number,
   holidaysInPeriod: HolidayItem[],
+  pageWidth: number,
+  pageHeight: number,
   signatureDate?: string
 ) {
   const MARGIN = 12.7;
-  const PAGE_WIDTH = 297;
-  const PAGE_HEIGHT = 210;
 
   let y = startY + 6;
-  if (y + 38 > PAGE_HEIGHT - MARGIN) {
+  if (y + 38 > pageHeight - MARGIN) {
     doc.addPage();
     y = MARGIN + 6;
   }
@@ -222,13 +249,13 @@ function drawNotesAndSignature(
         .join(', ')}`,
       MARGIN,
       y + 19,
-      { maxWidth: 165 }
+      { maxWidth: 180 }
     );
     doc.setTextColor(15, 23, 42);
   }
 
   // Right: Kepsek Signature
-  const sigX = PAGE_WIDTH - MARGIN - 68;
+  const sigX = pageWidth - MARGIN - 68;
   const resolvedDate =
     signatureDate || resolveSignatureDate(settings.tanggalTtdMode, settings.tanggalTtdManual);
   const sigDateStr = formatDateIndo(resolvedDate).toUpperCase();
@@ -255,6 +282,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     settings,
     filter,
     viewMode,
+    paperSize = 'f4',
     selectedEmployee,
     filteredEmployees,
     attendance,
@@ -269,15 +297,17 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     signatureDate,
   } = params;
 
-  // A4 Landscape: 297mm x 210mm, Narrow margins: 12.7mm (1.27cm) all sides
+  // F4 Landscape: 330mm x 215mm | A4 Landscape: 297mm x 210mm, Narrow margins: 12.7mm (1.27cm)
   const MARGIN = 12.7;
-  const PAGE_WIDTH = 297;
-  const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2; // 271.6mm
+  const isF4 = paperSize === 'f4';
+  const PAGE_WIDTH = isF4 ? 330 : 297;
+  const PAGE_HEIGHT = isF4 ? 215 : 210;
+  const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2; // 304.6mm on F4, 271.6mm on A4
 
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
-    format: 'a4',
+    format: isF4 ? [330, 215] : 'a4',
   });
 
   const [logoKiri, logoKanan] = await Promise.all([
@@ -331,15 +361,22 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         logoKiri,
         logoKanan,
         wkTitleCfg.documentTitle,
-        wkTitleCfg.subtitle
+        wkTitleCfg.subtitle,
+        PAGE_WIDTH
       );
 
       const numDays = wk.dates.length;
-      const fixedColsWidth = 6.5 + 34.9 + 18 + 22 + 25; // 106.4mm
-      const remainingForDays = CONTENT_WIDTH - fixedColsWidth; // 165.2mm
+      const noW = isF4 ? 7 : 6.5;
+      const namaW = isF4 ? 38 : 34.9;
+      const golW = isF4 ? 20 : 18;
+      const jabW = isF4 ? 23 : 22;
+      const absColW = isF4 ? 5.2 : 5;
+      const fixedColsWidth = noW + namaW + golW + jabW + absColW * 5; // 114mm on F4, 106.4mm on A4
+      const remainingForDays = CONTENT_WIDTH - fixedColsWidth; // 190.6mm on F4, 165.2mm on A4
       const dayWidth = remainingForDays / numDays;
-      const jamColWidth = dayWidth * 0.27; // ~6.37mm on 7-day week
-      const parafColWidth = dayWidth * 0.23; // ~5.43mm on 7-day week
+      // Equal roomy width on F4 (~6.8mm each for Datang, Paraf, Pulang, Paraf on a 7-day week)
+      const jamColWidth = dayWidth * (isF4 ? 0.245 : 0.26);
+      const parafColWidth = dayWidth * (isF4 ? 0.255 : 0.24);
 
       // Build 2-row merged header
       const row1: unknown[] = [
@@ -387,7 +424,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         const subStyle = {
           halign: 'center' as const,
           valign: 'middle' as const,
-          fontSize: numDays >= 6 ? 5 : 6.5,
+          fontSize: numDays >= 6 ? (isF4 ? 5.8 : 5) : 6.8,
           cellPadding: { top: 1.2, bottom: 1.2, left: 0.2, right: 0.2 },
           fillColor: isHol ? ([254, 226, 226] as [number, number, number]) : ([241, 245, 249] as [number, number, number]),
           textColor: isHol ? ([159, 18, 57] as [number, number, number]) : ([15, 23, 42] as [number, number, number]),
@@ -401,7 +438,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       ['S', 'I', 'TK', 'TL', 'MT'].forEach((code) => {
         row2.push({
           content: code,
-          styles: { halign: 'center', valign: 'middle', fontSize: 6.5 },
+          styles: { halign: 'center', valign: 'middle', fontSize: isF4 ? 7 : 6.5 },
         });
       });
 
@@ -491,15 +528,15 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           ];
 
       const columnStyles: Record<number, Record<string, unknown>> = {
-        0: { cellWidth: 6.5, halign: 'center' },
-        1: { cellWidth: 34.9, halign: 'left', fontStyle: 'bold', fontSize: 6.8 },
-        2: { cellWidth: 18, halign: 'center', fontSize: 6.5 },
-        3: { cellWidth: 22, halign: 'center', fontSize: 6.5 },
+        0: { cellWidth: noW, halign: 'center' },
+        1: { cellWidth: namaW, halign: 'left', fontStyle: 'bold', fontSize: isF4 ? 7.2 : 6.8 },
+        2: { cellWidth: golW, halign: 'center', fontSize: isF4 ? 6.8 : 6.5 },
+        3: { cellWidth: jabW, halign: 'center', fontSize: isF4 ? 6.8 : 6.5 },
       };
 
       for (let d = 0; d < numDays; d++) {
         const base = 4 + d * 4;
-        const timeFontSize = numDays >= 6 ? 5.6 : 6.8;
+        const timeFontSize = numDays >= 6 ? (isF4 ? 6.2 : 5.6) : 7.2;
         const timePad = { top: 1.2, bottom: 1.2, left: 0.25, right: 0.25 };
         columnStyles[base] = {
           cellWidth: jamColWidth,
@@ -510,8 +547,8 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         columnStyles[base + 1] = {
           cellWidth: parafColWidth,
           halign: 'center',
-          fontSize: 5.5,
-          cellPadding: 0.5,
+          fontSize: 6,
+          cellPadding: 0.35,
         };
         columnStyles[base + 2] = {
           cellWidth: jamColWidth,
@@ -522,14 +559,14 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         columnStyles[base + 3] = {
           cellWidth: parafColWidth,
           halign: 'center',
-          fontSize: 5.5,
-          cellPadding: 0.5,
+          fontSize: 6,
+          cellPadding: 0.35,
         };
       }
 
       const absStartIdx = 4 + numDays * 4;
       for (let k = 0; k < 5; k++) {
-        columnStyles[absStartIdx + k] = { cellWidth: 5, halign: 'center', fontSize: 6.8 };
+        columnStyles[absStartIdx + k] = { cellWidth: absColW, halign: 'center', fontSize: 7 };
       }
 
       autoTable(doc, {
@@ -541,9 +578,9 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         theme: 'grid',
         styles: {
           font: 'helvetica',
-          fontSize: 7,
+          fontSize: isF4 ? 7.4 : 7,
           cellPadding: 1.2,
-          minCellHeight: 8.5,
+          minCellHeight: isF4 ? 11 : 9.5,
           textColor: [15, 23, 42],
           lineColor: [30, 41, 59],
           lineWidth: 0.25,
@@ -555,8 +592,8 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           textColor: [15, 23, 42],
           fontStyle: 'bold',
           halign: 'center',
-          fontSize: 7,
-          minCellHeight: 5.2,
+          fontSize: isF4 ? 7.5 : 7,
+          minCellHeight: 5.4,
         },
         columnStyles: columnStyles as never,
         didParseCell: (data) => {
@@ -572,18 +609,15 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           if (data.section === 'body') {
             const imgData = parafCellMap.get(`${data.row.index}_${data.column.index}`);
             if (imgData) {
-              const pad = 0.5;
-              const availW = Math.max(3, data.cell.width - pad * 2);
-              const availH = Math.max(3, data.cell.height - pad * 2);
-              const drawW = Math.min(availW, availH * 2.5);
-              const drawH = drawW / 2.5;
-              const drawX = data.cell.x + (data.cell.width - drawW) / 2;
-              const drawY = data.cell.y + (data.cell.height - drawH) / 2;
-              try {
-                doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
-              } catch {
-                // Ignore invalid image data
-              }
+              drawFittedParaf(
+                doc,
+                imgData,
+                data.cell.x,
+                data.cell.y,
+                data.cell.width,
+                data.cell.height,
+                0.4
+              );
             }
           }
         },
@@ -592,7 +626,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       const finalY =
         (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
         startY + 20;
-      drawNotesAndSignature(doc, settings, finalY, wkHolidays, signatureDate);
+      drawNotesAndSignature(doc, settings, finalY, wkHolidays, PAGE_WIDTH, PAGE_HEIGHT, signatureDate);
     });
 
     doc.save(`Daftar_Hadir_${titleCfg.fileSlug}_${titleCfg.periodSlug}.pdf`);
@@ -606,7 +640,8 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
     logoKiri,
     logoKanan,
     titleCfg.documentTitle,
-    titleCfg.subtitle
+    titleCfg.subtitle,
+    PAGE_WIDTH
   );
 
   if (viewMode === 'detail') {
@@ -667,6 +702,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         })
       : [['-', 'Belum ada data absensi pada filter ini.', '-', '-', '-', '-', '-', '-', '-']];
 
+    const extra = isF4 ? 33 : 0; // 304.6 vs 271.6
     autoTable(doc, {
       startY,
       head,
@@ -678,7 +714,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         font: 'helvetica',
         fontSize: 8.5,
         cellPadding: 2,
-        minCellHeight: detailParafMap.size > 0 ? 10 : 7,
+        minCellHeight: detailParafMap.size > 0 ? 12 : 7.5,
         textColor: [15, 23, 42],
         lineColor: [30, 41, 59],
         lineWidth: 0.25,
@@ -692,14 +728,14 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       },
       columnStyles: {
         0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 56 },
-        2: { cellWidth: 52 },
+        1: { cellWidth: 56 + extra * 0.24 },
+        2: { cellWidth: 52 + extra * 0.2 },
         3: { cellWidth: 24, halign: 'center' },
         4: { cellWidth: 20, halign: 'center' },
-        5: { cellWidth: 22, halign: 'center' },
+        5: { cellWidth: 22 + extra * 0.16, halign: 'center' },
         6: { cellWidth: 20, halign: 'center' },
-        7: { cellWidth: 22, halign: 'center' },
-        8: { cellWidth: 45.6 },
+        7: { cellWidth: 22 + extra * 0.16, halign: 'center' },
+        8: { cellWidth: 45.6 + extra * 0.24 },
       },
       didParseCell: (data) => {
         if (data.section === 'body') {
@@ -715,17 +751,15 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         if (data.section === 'body') {
           const imgData = detailParafMap.get(`${data.row.index}_${data.column.index}`);
           if (imgData) {
-            const availW = Math.max(6, data.cell.width - 3);
-            const availH = Math.max(4, data.cell.height - 2);
-            const drawW = Math.min(availW, availH * 2.5);
-            const drawH = drawW / 2.5;
-            const drawX = data.cell.x + (data.cell.width - drawW) / 2;
-            const drawY = data.cell.y + (data.cell.height - drawH) / 2;
-            try {
-              doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
-            } catch {
-              // Ignore invalid image data
-            }
+            drawFittedParaf(
+              doc,
+              imgData,
+              data.cell.x,
+              data.cell.y,
+              data.cell.width,
+              data.cell.height,
+              1
+            );
           }
         }
       },
@@ -763,6 +797,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         ])
       : [['-', 'Belum ada data pegawai pada filter ini.', '-', '-', '-', '0', '', '', '', '', '']];
 
+    const extra = isF4 ? 33 : 0;
     autoTable(doc, {
       startY,
       head,
@@ -787,10 +822,10 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       },
       columnStyles: {
         0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 74 },
-        2: { cellWidth: 70 },
-        3: { cellWidth: 25, halign: 'center' },
-        4: { cellWidth: 25, halign: 'center' },
+        1: { cellWidth: 74 + extra * 0.45 },
+        2: { cellWidth: 70 + extra * 0.4 },
+        3: { cellWidth: 25 + extra * 0.075, halign: 'center' },
+        4: { cellWidth: 25 + extra * 0.075, halign: 'center' },
         5: { cellWidth: 14, halign: 'center' },
         6: { cellWidth: 10.7, halign: 'center' },
         7: { cellWidth: 10.7, halign: 'center' },
@@ -803,7 +838,15 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
 
   const finalY =
     (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? startY + 20;
-  drawNotesAndSignature(doc, settings, finalY, periodStats.specialHolidays, signatureDate);
+  drawNotesAndSignature(
+    doc,
+    settings,
+    finalY,
+    periodStats.specialHolidays,
+    PAGE_WIDTH,
+    PAGE_HEIGHT,
+    signatureDate
+  );
 
   doc.save(`Daftar_Hadir_${titleCfg.fileSlug}_${titleCfg.periodSlug}.pdf`);
 }
