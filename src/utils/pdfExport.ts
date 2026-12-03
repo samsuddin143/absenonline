@@ -335,9 +335,11 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       );
 
       const numDays = wk.dates.length;
-      const fixedColsWidth = 8 + 46 + 24 + 30 + 34.8; // 142.8mm
-      const remainingForDays = CONTENT_WIDTH - fixedColsWidth; // 128.8mm
-      const subColWidth = remainingForDays / (numDays * 2);
+      const fixedColsWidth = 6.5 + 34.9 + 18 + 22 + 25; // 106.4mm
+      const remainingForDays = CONTENT_WIDTH - fixedColsWidth; // 165.2mm
+      const dayWidth = remainingForDays / numDays;
+      const jamColWidth = dayWidth * 0.27; // ~6.37mm on 7-day week
+      const parafColWidth = dayWidth * 0.23; // ~5.43mm on 7-day week
 
       // Build 2-row merged header
       const row1: unknown[] = [
@@ -363,7 +365,7 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
 
         row1.push({
           content: isHol ? `${dayNum} (Libur)` : String(dayNum),
-          colSpan: 2,
+          colSpan: 4,
           styles: {
             halign: 'center',
             valign: 'middle',
@@ -385,18 +387,21 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         const subStyle = {
           halign: 'center' as const,
           valign: 'middle' as const,
-          fontSize: 7,
+          fontSize: numDays >= 6 ? 5 : 6.5,
+          cellPadding: { top: 1.2, bottom: 1.2, left: 0.2, right: 0.2 },
           fillColor: isHol ? ([254, 226, 226] as [number, number, number]) : ([241, 245, 249] as [number, number, number]),
           textColor: isHol ? ([159, 18, 57] as [number, number, number]) : ([15, 23, 42] as [number, number, number]),
         };
         row2.push({ content: 'Datang', styles: subStyle });
+        row2.push({ content: 'Paraf', styles: subStyle });
         row2.push({ content: 'Pulang', styles: subStyle });
+        row2.push({ content: 'Paraf', styles: subStyle });
       });
 
       ['S', 'I', 'TK', 'TL', 'MT'].forEach((code) => {
         row2.push({
           content: code,
-          styles: { halign: 'center', valign: 'middle', fontSize: 7.5 },
+          styles: { halign: 'center', valign: 'middle', fontSize: 6.5 },
         });
       });
 
@@ -407,7 +412,6 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
       });
 
       const parafCellMap = new Map<string, string>();
-      let hasAnyParafInWeek = false;
 
       const body = filteredEmployees.length
         ? filteredEmployees.map((emp, idx) => {
@@ -427,20 +431,21 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
             wk.dates.forEach((isoDate, dayIdx) => {
               const rec = attMap.get(`${emp.id}_${isoDate}`);
               const holiday = getHolidayInfo(isoDate, customHolidays);
-              const datangColIdx = 4 + dayIdx * 2;
-              const pulangColIdx = datangColIdx + 1;
+              const baseCol = 4 + dayIdx * 4;
+              const parafDatangColIdx = baseCol + 1;
+              const parafPulangColIdx = baseCol + 3;
 
               if (rec) {
                 if (rec.keterangan === 'Hadir') {
                   cells.push(rec.jamDatang && rec.jamDatang !== '-' ? rec.jamDatang : '');
+                  cells.push('');
                   cells.push(rec.jamPulang && rec.jamPulang !== '-' ? rec.jamPulang : '');
+                  cells.push('');
                   if (rec.parafDatang && rec.parafDatang.startsWith('data:image/')) {
-                    parafCellMap.set(`${idx}_${datangColIdx}`, rec.parafDatang);
-                    hasAnyParafInWeek = true;
+                    parafCellMap.set(`${idx}_${parafDatangColIdx}`, rec.parafDatang);
                   }
                   if (rec.parafPulang && rec.parafPulang.startsWith('data:image/')) {
-                    parafCellMap.set(`${idx}_${pulangColIdx}`, rec.parafPulang);
-                    hasAnyParafInWeek = true;
+                    parafCellMap.set(`${idx}_${parafPulangColIdx}`, rec.parafPulang);
                   }
                 } else {
                   const code = getStatusShortCode(rec.keterangan);
@@ -450,12 +455,18 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
                   else if (rec.keterangan === 'Tugas Luar') tlCount++;
                   else if (rec.keterangan === 'Meninggalkan Tugas') mtCount++;
                   cells.push(code);
+                  cells.push('-');
                   cells.push(code);
+                  cells.push('-');
                 }
               } else if (holiday) {
                 cells.push('L');
                 cells.push('L');
+                cells.push('L');
+                cells.push('L');
               } else {
+                cells.push('');
+                cells.push('');
                 cells.push('');
                 cells.push('');
               }
@@ -475,24 +486,50 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
               'Belum ada data pegawai pada filter ini.',
               '-',
               '-',
-              ...Array(numDays * 2 + 5).fill(''),
+              ...Array(numDays * 4 + 5).fill(''),
             ],
           ];
 
       const columnStyles: Record<number, Record<string, unknown>> = {
-        0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 46, halign: 'left', fontStyle: 'bold' },
-        2: { cellWidth: 24, halign: 'center' },
-        3: { cellWidth: 30, halign: 'center' },
+        0: { cellWidth: 6.5, halign: 'center' },
+        1: { cellWidth: 34.9, halign: 'left', fontStyle: 'bold', fontSize: 6.8 },
+        2: { cellWidth: 18, halign: 'center', fontSize: 6.5 },
+        3: { cellWidth: 22, halign: 'center', fontSize: 6.5 },
       };
 
-      for (let d = 0; d < numDays * 2; d++) {
-        columnStyles[4 + d] = { cellWidth: subColWidth, halign: 'center', fontSize: 6.5 };
+      for (let d = 0; d < numDays; d++) {
+        const base = 4 + d * 4;
+        const timeFontSize = numDays >= 6 ? 5.6 : 6.8;
+        const timePad = { top: 1.2, bottom: 1.2, left: 0.25, right: 0.25 };
+        columnStyles[base] = {
+          cellWidth: jamColWidth,
+          halign: 'center',
+          fontSize: timeFontSize,
+          cellPadding: timePad,
+        };
+        columnStyles[base + 1] = {
+          cellWidth: parafColWidth,
+          halign: 'center',
+          fontSize: 5.5,
+          cellPadding: 0.5,
+        };
+        columnStyles[base + 2] = {
+          cellWidth: jamColWidth,
+          halign: 'center',
+          fontSize: timeFontSize,
+          cellPadding: timePad,
+        };
+        columnStyles[base + 3] = {
+          cellWidth: parafColWidth,
+          halign: 'center',
+          fontSize: 5.5,
+          cellPadding: 0.5,
+        };
       }
 
-      const absStartIdx = 4 + numDays * 2;
+      const absStartIdx = 4 + numDays * 4;
       for (let k = 0; k < 5; k++) {
-        columnStyles[absStartIdx + k] = { cellWidth: 6.96, halign: 'center', fontSize: 7.5 };
+        columnStyles[absStartIdx + k] = { cellWidth: 5, halign: 'center', fontSize: 6.8 };
       }
 
       autoTable(doc, {
@@ -504,9 +541,9 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
         theme: 'grid',
         styles: {
           font: 'helvetica',
-          fontSize: 7.5,
-          cellPadding: 1.4,
-          minCellHeight: hasAnyParafInWeek ? 11.5 : 7,
+          fontSize: 7,
+          cellPadding: 1.2,
+          minCellHeight: 8.5,
           textColor: [15, 23, 42],
           lineColor: [30, 41, 59],
           lineWidth: 0.25,
@@ -518,19 +555,16 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           textColor: [15, 23, 42],
           fontStyle: 'bold',
           halign: 'center',
-          fontSize: 7.5,
-          minCellHeight: 5.5,
+          fontSize: 7,
+          minCellHeight: 5.2,
         },
         columnStyles: columnStyles as never,
         didParseCell: (data) => {
           if (data.section === 'body' && data.column.index >= 4 && data.column.index < absStartIdx) {
-            const dayOffset = Math.floor((data.column.index - 4) / 2);
+            const dayOffset = Math.floor((data.column.index - 4) / 4);
             if (holidayColFlags[dayOffset]) {
               data.cell.styles.fillColor = [254, 242, 242];
               data.cell.styles.textColor = [159, 18, 57];
-            }
-            if (parafCellMap.has(`${data.row.index}_${data.column.index}`)) {
-              data.cell.styles.valign = 'top';
             }
           }
         },
@@ -538,14 +572,13 @@ export async function downloadAttendancePdf(params: PdfExportParams): Promise<vo
           if (data.section === 'body') {
             const imgData = parafCellMap.get(`${data.row.index}_${data.column.index}`);
             if (imgData) {
-              const padX = 0.8;
-              const topOffset = 4.2;
-              const availW = Math.max(4, data.cell.width - padX * 2);
-              const availH = Math.max(3.5, data.cell.height - topOffset - 1);
+              const pad = 0.5;
+              const availW = Math.max(3, data.cell.width - pad * 2);
+              const availH = Math.max(3, data.cell.height - pad * 2);
               const drawW = Math.min(availW, availH * 2.5);
               const drawH = drawW / 2.5;
               const drawX = data.cell.x + (data.cell.width - drawW) / 2;
-              const drawY = data.cell.y + topOffset + Math.max(0, (availH - drawH) / 2);
+              const drawY = data.cell.y + (data.cell.height - drawH) / 2;
               try {
                 doc.addImage(imgData, 'PNG', drawX, drawY, drawW, drawH);
               } catch {

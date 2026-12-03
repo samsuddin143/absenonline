@@ -661,7 +661,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   wkIdx > 0 ? 'print:break-before-page' : ''
                 }`}
               >
-                <div className="min-w-[960px] print:min-w-0">
+                <div className="min-w-[1220px] print:min-w-0">
                   {renderKopHeader(wkTitleCfg.documentTitle, wkTitleCfg.subtitle)}
 
                   <table className="print-table w-full border-collapse text-xs text-slate-900">
@@ -698,7 +698,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           return (
                             <th
                               key={isoDate}
-                              colSpan={2}
+                              colSpan={4}
                               title={hol ? hol.name : getDayNameIndo(isoDate)}
                               className={`border border-slate-800 py-1.5 px-1 text-center font-bold tabular-nums ${
                                 hol ? 'bg-rose-100 text-rose-900' : 'bg-slate-100 text-slate-900'
@@ -737,7 +737,17 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               <th
                                 className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
                               >
+                                Paraf
+                              </th>
+                              <th
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                              >
                                 Pulang
+                              </th>
+                              <th
+                                className={`border border-slate-800 py-1 px-1 text-center font-bold text-[10px] w-11 ${cls}`}
+                              >
+                                Paraf
                               </th>
                             </React.Fragment>
                           );
@@ -757,7 +767,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                       {filteredEmployees.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={4 + wk.dates.length * 2 + 5}
+                            colSpan={4 + wk.dates.length * 4 + 5}
                             className="border border-slate-800 py-8 text-center text-slate-500"
                           >
                             Belum ada data pegawai pada filter yang dipilih.
@@ -806,36 +816,32 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                     return (
                                       <React.Fragment key={`${emp.id}-${isoDate}`}>
                                         <td className="border border-slate-800 py-1.5 px-1 text-center font-mono text-[11px] tabular-nums align-middle">
-                                          <div className="flex flex-col items-center justify-center gap-0.5">
-                                            <span>
-                                              {rec.jamDatang && rec.jamDatang !== '-'
-                                                ? rec.jamDatang
-                                                : ''}
-                                            </span>
-                                            {hasParafDatang && (
-                                              <img
-                                                src={rec.parafDatang}
-                                                alt="Paraf datang"
-                                                className="h-5 w-11 object-contain"
-                                              />
-                                            )}
-                                          </div>
+                                          {rec.jamDatang && rec.jamDatang !== '-'
+                                            ? rec.jamDatang
+                                            : ''}
+                                        </td>
+                                        <td className="border border-slate-800 py-1 px-0.5 text-center align-middle">
+                                          {hasParafDatang ? (
+                                            <img
+                                              src={rec.parafDatang}
+                                              alt="Paraf datang"
+                                              className="h-6 w-11 mx-auto object-contain"
+                                            />
+                                          ) : null}
                                         </td>
                                         <td className="border border-slate-800 py-1.5 px-1 text-center font-mono text-[11px] tabular-nums align-middle">
-                                          <div className="flex flex-col items-center justify-center gap-0.5">
-                                            <span>
-                                              {rec.jamPulang && rec.jamPulang !== '-'
-                                                ? rec.jamPulang
-                                                : ''}
-                                            </span>
-                                            {hasParafPulang && (
-                                              <img
-                                                src={rec.parafPulang}
-                                                alt="Paraf pulang"
-                                                className="h-5 w-11 object-contain"
-                                              />
-                                            )}
-                                          </div>
+                                          {rec.jamPulang && rec.jamPulang !== '-'
+                                            ? rec.jamPulang
+                                            : ''}
+                                        </td>
+                                        <td className="border border-slate-800 py-1 px-0.5 text-center align-middle">
+                                          {hasParafPulang ? (
+                                            <img
+                                              src={rec.parafPulang}
+                                              alt="Paraf pulang"
+                                              className="h-6 w-11 mx-auto object-contain"
+                                            />
+                                          ) : null}
                                         </td>
                                       </React.Fragment>
                                     );
@@ -853,8 +859,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                       <td className="border border-slate-800 py-2 px-1 text-center font-bold text-[11px] text-amber-800 bg-amber-50/50">
                                         {code}
                                       </td>
+                                      <td className="border border-slate-800 py-2 px-1 text-center text-[10px] text-amber-800 bg-amber-50/50">
+                                        -
+                                      </td>
                                       <td className="border border-slate-800 py-2 px-1 text-center font-bold text-[11px] text-amber-800 bg-amber-50/50">
                                         {code}
+                                      </td>
+                                      <td className="border border-slate-800 py-2 px-1 text-center text-[10px] text-amber-800 bg-amber-50/50">
+                                        -
                                       </td>
                                     </React.Fragment>
                                   );
@@ -875,12 +887,26 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                                       >
                                         L
                                       </td>
+                                      <td
+                                        title={hol.name}
+                                        className="border border-slate-800 py-2 px-1 text-center text-[10px] font-semibold bg-rose-50 text-rose-800"
+                                      >
+                                        L
+                                      </td>
+                                      <td
+                                        title={hol.name}
+                                        className="border border-slate-800 py-2 px-1 text-center text-[10px] font-semibold bg-rose-50 text-rose-800"
+                                      >
+                                        L
+                                      </td>
                                     </React.Fragment>
                                   );
                                 }
 
                                 return (
                                   <React.Fragment key={`${emp.id}-${isoDate}`}>
+                                    <td className="border border-slate-800 py-2 px-1 text-center" />
+                                    <td className="border border-slate-800 py-2 px-1 text-center" />
                                     <td className="border border-slate-800 py-2 px-1 text-center" />
                                     <td className="border border-slate-800 py-2 px-1 text-center" />
                                   </React.Fragment>
